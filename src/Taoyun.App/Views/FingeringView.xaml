@@ -1,0 +1,110 @@
+<UserControl x:Class="Taoyun.App.Views.FingeringView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:Taoyun.App.Controls"
+             xmlns:vm="clr-namespace:Taoyun.App.ViewModels">
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="1.18*" />
+            <ColumnDefinition Width="14" />
+            <ColumnDefinition Width="1*" />
+        </Grid.ColumnDefinitions>
+
+        <!-- 左：指法板 -->
+        <StackPanel Grid.Column="0">
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel>
+                            <TextBlock Text="当前指法" Style="{StaticResource KickerStyle}" />
+                            <TextBlock Text="{Binding CurrentNoteTitle}" FontSize="30" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryBrush}" Margin="0,2,0,0" />
+                            <TextBlock Text="{Binding CurrentNoteSub}" Style="{StaticResource MutedStyle}" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                            <Button Content="全部按住" Command="{Binding CloseAllCommand}" Style="{StaticResource BtnSecondary}" Margin="0,0,6,0" Padding="10,7" />
+                            <Button Content="全部放开" Command="{Binding OpenAllCommand}" Style="{StaticResource BtnSecondary}" Margin="0,0,6,0" Padding="10,7" />
+                            <Button Content="{Binding AnimateButtonText}" Command="{Binding ToggleFingeringAnimationCommand}" Style="{StaticResource BtnSecondary}" Margin="0,0,6,0" Padding="10,7" />
+                            <Button Content="🔊 听一听" Command="{Binding PlayCurrentCommand}" Style="{StaticResource BtnPrimary}" Padding="10,7" />
+                        </StackPanel>
+                    </Grid>
+
+                    <controls:OcarinaBoard x:Name="Board" ClosedMask="{Binding ClosedMask}" IsInteractive="True" PulseClosed="True" ActiveHoleIndex="{Binding ActiveHoleIndex}" Height="330" Margin="0,8,0,0" />
+
+                    <Border Style="{StaticResource CardSoft}" Margin="0,8,0,0">
+                        <TextBlock Text="{Binding StatusText}" FontSize="12.5" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" />
+                    </Border>
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource CardSoft}" Margin="0,14,0,0">
+                 <TextBlock Style="{StaticResource MutedStyle}" LineHeight="21"
+                            Text="12 孔陶笛 = 正面 10 个指孔（左右手各 4 个主音孔，左右手中指各兼管 1 个副孔：左手大副孔、右手小副孔，一大一小）+ 背面 2 个拇指孔；背面另有 1 个出音孔、1 个挂绳孔（都不按，所以数起来共 14 个孔）。12 个指孔全按是低音6（A4）；先放开左手大副孔得到低音7，再放开右手小副孔得到中音1，然后从右小指开始逐个放开，直到全部放开是高音4（F6）。需要按住的孔会套着金色呼吸圈：点「▶ 指法动画」会从全放开开始，把要按的孔逐个盖住演示给你看；点一下任意指孔也可以自己切换「按住 / 放开」，鼠标悬停能看到对应哪根手指。" />
+            </Border>
+        </StackPanel>
+
+        <!-- 右：选音 + 挑战 -->
+        <StackPanel Grid.Column="2">
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock Text="选择音高（点一下看指法并试听）" Style="{StaticResource KickerStyle}" Margin="0,0,0,10" />
+                    <ItemsControl ItemsSource="{Binding NoteChips}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <WrapPanel />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Button Style="{StaticResource SelectableChip}" Margin="0,0,8,8" Padding="0" Width="55" Height="58"
+                                        ToolTip="{Binding Tooltip}"
+                                        Command="{Binding DataContext.SelectNoteCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                        CommandParameter="{Binding}"
+                                        IsEnabled="{Binding DataContext.IsChallengeActive, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource InvBool}}">
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding Jianpu}" FontSize="19" FontWeight="SemiBold" HorizontalAlignment="Center" />
+                                        <TextBlock Text="{Binding PitchName}" FontSize="10" HorizontalAlignment="Center" Opacity="0.75" />
+                                    </StackPanel>
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource Card}" Margin="0,14,0,0">
+                <StackPanel>
+                    <TextBlock Text="指法挑战" Style="{StaticResource KickerStyle}" />
+
+                    <StackPanel Visibility="{Binding IsChallengeActive, Converter={StaticResource BoolToVisInv}}">
+                        <TextBlock Text="随机给出一个音，点音孔把指法调对。练的是「看到音就知道哪些孔要按住」。" Style="{StaticResource BodyStyle}" Margin="0,8,0,12" />
+                        <Button Content="🎯 开始挑战" Command="{Binding StartChallengeCommand}" Style="{StaticResource BtnPrimary}" HorizontalAlignment="Left" />
+                        <TextBlock Text="{Binding ChallengeSummary}" Style="{StaticResource MutedStyle}" Margin="0,10,0,0"
+                                   Visibility="{Binding HasChallengeSummary, Converter={StaticResource BoolToVis}}" />
+                    </StackPanel>
+
+                    <StackPanel Visibility="{Binding IsChallengeActive, Converter={StaticResource BoolToVis}}">
+                        <TextBlock Text="请吹出这个音：" Style="{StaticResource MutedStyle}" Margin="0,8,0,0" />
+                        <StackPanel Orientation="Horizontal" Margin="0,2,0,2">
+                            <TextBlock Text="{Binding ChallengePrompt}" FontSize="32" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryBrush}" />
+                            <TextBlock Text="{Binding ChallengePromptSub}" FontSize="13" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Bottom" Margin="10,0,0,6" />
+                        </StackPanel>
+                        <TextBlock Style="{StaticResource MutedStyle}" Margin="0,4,0,0">
+                            <Run Text="已答对 " /><Run Text="{Binding ChallengeCount, Mode=OneWay}" /><Run Text=" 题 ｜ 连对 " /><Run Text="{Binding ChallengeStreak, Mode=OneWay}" /><Run Text=" 题" />
+                        </TextBlock>
+                        <Border Style="{StaticResource CardSoft}" Margin="0,10,0,12" MinHeight="42">
+                            <TextBlock Text="{Binding ChallengeFeedback}" Style="{StaticResource BodyStyle}" FontSize="12.5" />
+                        </Border>
+                        <StackPanel Orientation="Horizontal">
+                            <Button Content="跳过这个" Command="{Binding SkipChallengeCommand}" Style="{StaticResource BtnSecondary}" Margin="0,0,8,0" />
+                            <Button Content="结束挑战" Command="{Binding StopChallengeCommand}" Style="{StaticResource BtnGhost}" />
+                        </StackPanel>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </Grid>
+</UserControl>

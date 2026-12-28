@@ -1,0 +1,156 @@
+<UserControl x:Class="Taoyun.App.Views.HomeView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:Taoyun.App.ViewModels">
+    <StackPanel>
+        <!-- 音频设备提示 -->
+        <Border Style="{StaticResource CardSoft}" Background="{DynamicResource AmberSoftBrush}" BorderBrush="{DynamicResource AmberBrush}" Margin="0,0,0,14"
+                Visibility="{Binding AudioNotice, Converter={StaticResource StrToVis}}">
+            <TextBlock Text="{Binding AudioNotice}" Foreground="{DynamicResource AmberBrush}" FontSize="12.5" TextWrapping="Wrap" />
+        </Border>
+
+        <!-- 欢迎区 -->
+        <Border CornerRadius="20" Padding="28,24" Background="{DynamicResource BrandGradientBrush}">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel>
+                    <TextBlock FontFamily="{StaticResource DisplayFont}" FontSize="27" FontWeight="Bold" Foreground="White">
+                        <Run Text="{Binding Greeting, Mode=OneWay}" /><Run Text=" 👋" />
+                    </TextBlock>
+                    <TextBlock Text="松烟入墨，陶声出窑。今天也来吹一会儿 12 孔陶笛吧——从一个音开始就很好。" Foreground="#E1EEE9" FontSize="13.5" Margin="0,8,0,18" TextWrapping="Wrap" />
+                    <WrapPanel>
+                        <Button Content="🎭 曲目演奏" Command="{Binding GoSongsCommand}" Style="{StaticResource BtnOnBrand}" Margin="0,0,10,8" Padding="18,11" />
+                        <Button Content="🎹 自由演奏" Command="{Binding GoPlayCommand}" Style="{StaticResource BtnOnBrandGhost}" Margin="0,0,10,8" Padding="18,11" />
+                        <Button Content="◎ 指法练习" Command="{Binding GoFingeringCommand}" Style="{StaticResource BtnOnBrandGhost}" Margin="0,0,10,8" Padding="18,11" />
+                        <Button Content="♪ 乐理课堂" Command="{Binding GoLearnCommand}" Style="{StaticResource BtnOnBrandGhost}" Padding="18,11" Margin="0,0,0,8" />
+                    </WrapPanel>
+                </StackPanel>
+                <StackPanel Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="24,0,10,0">
+                    <TextBlock Text="♪" FontFamily="{StaticResource DisplayFont}" FontSize="50" Foreground="#2EFFFFFF" HorizontalAlignment="Right" Margin="0,-16,0,-6" />
+                    <TextBlock Text="A4 — F6" FontFamily="{StaticResource DisplayFont}" Foreground="White" FontSize="27" FontWeight="Bold" HorizontalAlignment="Right" />
+                    <TextBlock Text="低音6 ~ 高音4 · 13 个自然音" Foreground="#D9FFFFFF" FontSize="12" HorizontalAlignment="Right" Margin="0,4,0,0" />
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,14,0,0">
+                        <Ellipse Width="20" Height="20" Fill="#F6E3C8" Stroke="#66FFFFFF" StrokeThickness="1.5" Margin="0,0,8,0" />
+                        <Ellipse Width="20" Height="20" Fill="#F6E3C8" Stroke="#66FFFFFF" StrokeThickness="1.5" Margin="0,0,8,0" />
+                        <Ellipse Width="20" Height="20" Fill="#F6E3C8" Stroke="#66FFFFFF" StrokeThickness="1.5" />
+                    </StackPanel>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- 今日数据 -->
+        <Grid Margin="0,16,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <Border Grid.Column="0" Style="{StaticResource Card}" Padding="18" Margin="0,0,12,0">
+                <StackPanel>
+                    <TextBlock Text="今日练习" Style="{StaticResource KickerStyle}" />
+                    <StackPanel Orientation="Horizontal" Margin="0,6,0,4">
+                        <TextBlock Text="{Binding TodayMinutesText}" FontSize="30" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryBrush}" />
+                        <TextBlock Text="分钟" FontSize="12.5" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Bottom" Margin="6,0,0,6" />
+                    </StackPanel>
+                    <ProgressBar Style="{StaticResource ThinProgress}" Minimum="0" Maximum="100" Value="{Binding TodayProgress, Mode=OneWay}" />
+                    <TextBlock Text="{Binding TodayGoalText}" Style="{StaticResource MutedStyle}" Margin="0,6,0,0" />
+                </StackPanel>
+            </Border>
+
+            <Border Grid.Column="1" Style="{StaticResource Card}" Padding="18" Margin="0,0,12,0">
+                <StackPanel>
+                    <TextBlock Text="今日音符" Style="{StaticResource KickerStyle}" />
+                    <StackPanel Orientation="Horizontal" Margin="0,6,0,4">
+                        <TextBlock Text="{Binding TodayNotesText}" FontSize="30" FontWeight="SemiBold" Foreground="{DynamicResource InkBrush}" />
+                        <TextBlock Text="个" FontSize="12.5" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Bottom" Margin="6,0,0,6" />
+                    </StackPanel>
+                    <TextBlock Text="{Binding TodayProgressText}" Style="{StaticResource MutedStyle}" />
+                </StackPanel>
+            </Border>
+
+            <Border Grid.Column="2" Style="{StaticResource Card}" Padding="18" Margin="0,0,12,0">
+                <StackPanel>
+                    <TextBlock Text="连续打卡" Style="{StaticResource KickerStyle}" />
+                    <StackPanel Orientation="Horizontal" Margin="0,6,0,4">
+                        <TextBlock Text="{Binding StreakText}" FontSize="30" FontWeight="SemiBold" Foreground="{DynamicResource AmberBrush}" />
+                        <TextBlock Text="天" FontSize="12.5" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Bottom" Margin="6,0,0,6" />
+                    </StackPanel>
+                    <TextBlock Text="每天吹几个音就算打卡" Style="{StaticResource MutedStyle}" />
+                </StackPanel>
+            </Border>
+
+            <Border Grid.Column="3" Style="{StaticResource Card}" Padding="18">
+                <StackPanel>
+                    <TextBlock Text="完成曲目" Style="{StaticResource KickerStyle}" />
+                    <StackPanel Orientation="Horizontal" Margin="0,6,0,4">
+                        <TextBlock Text="{Binding SongProgressText}" FontSize="30" FontWeight="SemiBold" Foreground="{DynamicResource TealBrush}" />
+                        <TextBlock Text="首" FontSize="12.5" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Bottom" Margin="6,0,0,6" />
+                    </StackPanel>
+                    <TextBlock Text="完整跟奏一首歌即算完成" Style="{StaticResource MutedStyle}" />
+                </StackPanel>
+            </Border>
+        </Grid>
+
+        <!-- 推荐 + 小贴士 -->
+        <Grid Margin="0,16,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="1.3*" />
+                <ColumnDefinition Width="12" />
+                <ColumnDefinition Width="1*" />
+            </Grid.ColumnDefinitions>
+
+            <Border Grid.Column="0" Style="{StaticResource Card}" Visibility="{Binding HasRecommended, Converter={StaticResource BoolToVis}}">
+                <StackPanel>
+                    <TextBlock Text="今日推荐" Style="{StaticResource KickerStyle}" />
+                    <TextBlock Text="{Binding RecommendedTitle}" FontSize="22" FontWeight="SemiBold" Foreground="{DynamicResource InkBrush}" Margin="0,6,0,4" />
+                    <TextBlock Text="{Binding RecommendedSub}" Style="{StaticResource MutedStyle}" />
+                    <Border Style="{StaticResource CardSoft}" Margin="0,12,0,14">
+                        <TextBlock Text="{Binding RecommendedTip}" Style="{StaticResource BodyStyle}" FontSize="12.5" />
+                    </Border>
+                    <Button Content="{Binding RecommendedActionText}" Command="{Binding GoRecommendedCommand}" Style="{StaticResource BtnPrimary}" HorizontalAlignment="Left" />
+                </StackPanel>
+            </Border>
+
+            <Border Grid.Column="2" Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock Text="吹奏小贴士" Style="{StaticResource KickerStyle}" />
+                    <TextBlock Text="{Binding TipOfDay}" FontSize="13.5" LineHeight="23" Foreground="{DynamicResource InkBrush}" TextWrapping="Wrap" Margin="0,10,0,0" />
+                </StackPanel>
+            </Border>
+        </Grid>
+
+        <!-- 最近曲目 -->
+        <Border Style="{StaticResource Card}" Margin="0,16,0,0" Visibility="{Binding HasRecentSongs, Converter={StaticResource BoolToVis}}">
+            <StackPanel>
+                <TextBlock Text="最近练习的曲目" Style="{StaticResource KickerStyle}" />
+                <ItemsControl ItemsSource="{Binding RecentSongs}" Margin="0,8,0,0">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Grid Margin="0,6">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="150" />
+                                    <ColumnDefinition Width="64" />
+                                    <ColumnDefinition Width="86" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel>
+                                    <TextBlock Text="{Binding Title}" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource InkBrush}" />
+                                    <TextBlock Text="{Binding Subtitle}" FontSize="11.5" Foreground="{DynamicResource MutedBrush}" />
+                                </StackPanel>
+                                <ProgressBar Grid.Column="1" Style="{StaticResource ThinProgress}" Minimum="0" Maximum="100"
+                                             Value="{Binding Progress, Mode=OneWay}" VerticalAlignment="Center" Margin="12,0,16,0" />
+                                <TextBlock Grid.Column="2" Text="{Binding AccuracyText}" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryBrush}" VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="3" Text="{Binding PlaysText}" FontSize="12" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center" />
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </Border>
+    </StackPanel>
+</UserControl>

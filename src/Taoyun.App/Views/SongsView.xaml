@@ -1,0 +1,605 @@
+<UserControl x:Class="Taoyun.App.Views.SongsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:Taoyun.App.Controls"
+             xmlns:vm="clr-namespace:Taoyun.App.ViewModels">
+    <UserControl.Resources>
+        <!-- 曲目卡片 -->
+        <Style x:Key="SongCardButton" TargetType="Button" BasedOn="{StaticResource BtnSecondary}">
+            <Setter Property="HorizontalContentAlignment" Value="Left" />
+            <Setter Property="Padding" Value="13,10" />
+            <Setter Property="Margin" Value="0,0,10,10" />
+            <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource LineBrush}" />
+            <Setter Property="FontWeight" Value="Normal" />
+            <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                    <Setter Property="Background" Value="{DynamicResource PrimarySoftBrush}" />
+                    <Setter Property="BorderBrush" Value="{DynamicResource PrimaryBrush}" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
+        <!-- 曲谱格 -->
+        <Style x:Key="SheetCell" TargetType="Border">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="CornerRadius" Value="7" />
+            <Setter Property="Padding" Value="5,2" />
+            <Setter Property="Margin" Value="1,0" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsDone}" Value="True">
+                    <Setter Property="Opacity" Value="0.4" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding IsDemo}" Value="True">
+                    <Setter Property="Background" Value="{DynamicResource TealSoftBrush}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding IsCurrent}" Value="True">
+                    <Setter Property="Background" Value="{DynamicResource PrimaryBrush}" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="SheetText" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="16" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
+            <Setter Property="MinWidth" Value="13" />
+            <Setter Property="TextAlignment" Value="Center" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsDone}" Value="True">
+                    <Setter Property="Foreground" Value="{DynamicResource FaintBrush}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding IsDemo}" Value="True">
+                    <Setter Property="Foreground" Value="{DynamicResource TealBrush}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding IsCurrent}" Value="True">
+                    <Setter Property="Foreground" Value="White" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="SheetDot" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="7" />
+            <Setter Property="Foreground" Value="{DynamicResource MutedBrush}" />
+            <Setter Property="TextAlignment" Value="Center" />
+            <Setter Property="LineHeight" Value="8" />
+            <Setter Property="LineStackingStrategy" Value="BlockLineHeight" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsDemo}" Value="True">
+                    <Setter Property="Foreground" Value="{DynamicResource TealBrush}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding IsCurrent}" Value="True">
+                    <Setter Property="Foreground" Value="White" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
+        <!-- 演奏模式音符轨道格 -->
+        <Style x:Key="StageNoteTile" TargetType="Border">
+            <Setter Property="Background" Value="{DynamicResource Surface2Brush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource LineBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="10" />
+            <Setter Property="Padding" Value="7,4" />
+            <Setter Property="Margin" Value="0,0,6,6" />
+            <Setter Property="MinWidth" Value="34" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsDone}" Value="True">
+                    <Setter Property="Opacity" Value="0.34" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding IsCurrent}" Value="True">
+                    <Setter Property="Background" Value="{DynamicResource PrimaryBrush}" />
+                    <Setter Property="BorderBrush" Value="{DynamicResource PrimaryHoverBrush}" />
+                    <Setter Property="BorderThickness" Value="2" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="StageNoteText" TargetType="TextBlock">
+            <Setter Property="FontFamily" Value="{StaticResource DisplayFont}" />
+            <Setter Property="FontSize" Value="17" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
+            <Setter Property="TextAlignment" Value="Center" />
+            <Setter Property="MinWidth" Value="14" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsCurrent}" Value="True">
+                    <Setter Property="Foreground" Value="White" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="StageNoteDot" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="7" />
+            <Setter Property="Foreground" Value="{DynamicResource MutedBrush}" />
+            <Setter Property="TextAlignment" Value="Center" />
+            <Setter Property="LineHeight" Value="8" />
+            <Setter Property="LineStackingStrategy" Value="BlockLineHeight" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsCurrent}" Value="True">
+                    <Setter Property="Foreground" Value="White" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+    </UserControl.Resources>
+
+    <Grid>
+        <!-- ================= 普通界面：一级曲谱馆列表 / 二级曲目练习页 ================= -->
+        <Grid Visibility="{Binding IsPerformanceMode, Converter={StaticResource BoolToVisInv}}">
+            <!-- ========== 一级：曲谱馆（只显示曲目列表） ========== -->
+            <StackPanel Visibility="{Binding IsSongDetailOpen, Converter={StaticResource BoolToVisInv}}">
+                <Grid Margin="0,0,0,14">
+                    <StackPanel>
+                        <TextBlock Text="曲谱馆" FontFamily="{StaticResource DisplayFont}" FontSize="30" FontWeight="Bold" Foreground="{DynamicResource InkBrush}" />
+                        <TextBlock Text="选一首曲子进入专属练习页：听一遍示范、看指法，再用你的真实陶笛一个音一个音跟着吹，也可以进「演奏模式」像音游一样通关。" FontSize="12.5" Foreground="{DynamicResource MutedBrush}" Margin="0,4,0,0" TextWrapping="Wrap" />
+                    </StackPanel>
+                    <Border Style="{StaticResource Pill}" Padding="12,5" HorizontalAlignment="Right" VerticalAlignment="Top">
+                        <TextBlock Text="{Binding SongCount, StringFormat={}{0} 首曲目}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource InkBrush}" />
+                    </Border>
+                </Grid>
+
+                <!-- 音频提示 -->
+                <Border Style="{StaticResource CardSoft}" Background="{DynamicResource AmberSoftBrush}" BorderBrush="{DynamicResource AmberBrush}" Margin="0,0,0,12"
+                        Visibility="{Binding AudioNotice, Converter={StaticResource StrToVis}}">
+                    <TextBlock Text="{Binding AudioNotice}" Foreground="{DynamicResource AmberBrush}" FontSize="12.5" TextWrapping="Wrap" />
+                </Border>
+
+                <!-- 曲目选择 -->
+                <ItemsControl ItemsSource="{Binding Songs}" Margin="0,0,0,4">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <WrapPanel />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Button Style="{StaticResource SongCardButton}"
+                                    AutomationProperties.Name="{Binding Title, StringFormat=进入曲目练习：{0}}"
+                                    Command="{Binding DataContext.SelectSongItemCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                    CommandParameter="{Binding}">
+                                <StackPanel Width="238">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="{Binding Title}" FontSize="15.5" FontWeight="SemiBold" Foreground="{DynamicResource InkBrush}" />
+                                        <TextBlock Text=" ✓" FontSize="11" Foreground="{DynamicResource TealBrush}"
+                                                   Visibility="{Binding Completed, Converter={StaticResource BoolToVis}}" />
+                                    </StackPanel>
+                                    <TextBlock Text="{Binding Subtitle}" FontSize="10.5" Foreground="{DynamicResource MutedBrush}" Margin="0,2,0,7" TextTrimming="CharacterEllipsis" />
+                                    <StackPanel Orientation="Horizontal">
+                                        <Border Style="{StaticResource Tag}" Padding="6,1" Margin="0,0,6,0">
+                                            <TextBlock Text="{Binding DifficultyLabel}" FontSize="10" Foreground="{DynamicResource MutedBrush}" />
+                                        </Border>
+                                        <TextBlock Text="{Binding MetaText}" FontSize="10.5" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                    <Grid Margin="0,9,0,0">
+                                        <TextBlock Text="{Binding BestText}" FontSize="11" Foreground="{DynamicResource PrimaryBrush}" VerticalAlignment="Center" />
+                                        <TextBlock Text="进入练习 →" FontSize="11" Foreground="{DynamicResource MutedBrush}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                    </Grid>
+                                </StackPanel>
+                            </Button>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <TextBlock Text="点一首曲子进入它的练习页；返回曲谱馆就能换曲目。练习成绩会自动保存在本机。" FontSize="11.5" Foreground="{DynamicResource FaintBrush}" Margin="2,6,0,0" TextWrapping="Wrap" />
+            </StackPanel>
+
+            <!-- ========== 二级：单个曲目的练习页（不再显示其他曲目） ========== -->
+            <StackPanel Visibility="{Binding IsSongDetailOpen, Converter={StaticResource BoolToVis}}">
+                <Grid Margin="0,0,0,12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="14" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Button Grid.Column="0" Content="← 返回曲谱馆" Command="{Binding BackToLibraryCommand}" Style="{StaticResource BtnSecondary}" Padding="13,8" FontSize="12.5" VerticalAlignment="Center" />
+                    <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding Title}" FontFamily="{StaticResource DisplayFont}" FontSize="28" FontWeight="Bold" Foreground="{DynamicResource InkBrush}" />
+                        <TextBlock Text="{Binding MetaText}" Style="{StaticResource MutedStyle}" FontSize="11.5" Margin="0,2,0,0" TextWrapping="Wrap" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="3" VerticalAlignment="Center" HorizontalAlignment="Right">
+                        <Border Style="{StaticResource Pill}" Padding="11,4" HorizontalAlignment="Right">
+                            <TextBlock Text="{Binding TargetProgressText}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource InkBrush}" />
+                        </Border>
+                        <TextBlock Text="{Binding SelectedSong.BestText}" FontSize="11" Foreground="{DynamicResource PrimaryBrush}" HorizontalAlignment="Right" Margin="0,4,2,0"
+                                   Visibility="{Binding SelectedSong.HasProgress, Converter={StaticResource BoolToVis}}" />
+                    </StackPanel>
+                </Grid>
+
+                <!-- 音频提示 -->
+                <Border Style="{StaticResource CardSoft}" Background="{DynamicResource AmberSoftBrush}" BorderBrush="{DynamicResource AmberBrush}" Margin="0,0,0,12"
+                        Visibility="{Binding AudioNotice, Converter={StaticResource StrToVis}}">
+                    <TextBlock Text="{Binding AudioNotice}" Foreground="{DynamicResource AmberBrush}" FontSize="12.5" TextWrapping="Wrap" />
+                </Border>
+
+                <!-- 主工作区 -->
+                <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="1*" />
+                    <ColumnDefinition Width="14" />
+                    <ColumnDefinition Width="1.08*" />
+                </Grid.ColumnDefinitions>
+
+                <!-- 左：跟吹工作台 -->
+                <Border Grid.Column="0" Style="{StaticResource Card}" Padding="18,16" VerticalAlignment="Top">
+                    <StackPanel>
+                        <!-- 目标音 -->
+                        <Border Style="{StaticResource CardSoft}" Padding="12,10" Margin="0,0,0,0" Background="{DynamicResource Surface2Brush}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="96" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Border Width="92" Height="92" CornerRadius="46" Background="{DynamicResource PrimarySoftBrush}">
+                                    <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                                        <TextBlock Text="•" FontSize="13" Foreground="{DynamicResource PrimaryBrush}" HorizontalAlignment="Center" Margin="0,-2,0,-8"
+                                                   Visibility="{Binding TargetHasHighDot, Converter={StaticResource BoolToVis}}" />
+                                        <TextBlock Text="{Binding TargetJianpu}" FontFamily="{StaticResource DisplayFont}" FontSize="46" FontWeight="Bold"
+                                                   Foreground="{DynamicResource PrimaryBrush}" HorizontalAlignment="Center" />
+                                        <TextBlock Text="•" FontSize="13" Foreground="{DynamicResource PrimaryBrush}" HorizontalAlignment="Center" Margin="0,-10,0,-2"
+                                                   Visibility="{Binding TargetHasLowDot, Converter={StaticResource BoolToVis}}" />
+                                    </StackPanel>
+                                </Border>
+                                <StackPanel Grid.Column="1" Margin="14,0,0,0" VerticalAlignment="Center">
+                                    <TextBlock Text="当前要吹的音" Style="{StaticResource KickerStyle}" />
+                                    <TextBlock Text="{Binding TargetNoteName}" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource InkBrush}" Margin="0,2,0,0" TextWrapping="Wrap" />
+                                    <TextBlock Text="{Binding TargetKeyHint}" FontSize="11.5" Foreground="{DynamicResource MutedBrush}" Margin="0,4,0,0" TextWrapping="Wrap" />
+                                    <TextBlock Text="{Binding LiveHeardText}" FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource TealBrush}" Margin="0,5,0,0" TextWrapping="Wrap"
+                                               Visibility="{Binding LiveHeardText, Converter={StaticResource StrToVis}}" />
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+
+                        <controls:OcarinaBoard ClosedMask="{Binding BoardClosedMask}" PulseClosed="True" Height="228" Margin="0,8,0,0" />
+
+                        <!-- 反馈与告警 -->
+                        <Border Style="{StaticResource CardSoft}" Padding="11,8" Margin="0,6,0,0" MinHeight="36">
+                            <TextBlock Text="{Binding FeedbackText}" FontSize="12.5" Foreground="{DynamicResource InkBrush}" TextWrapping="Wrap" />
+                        </Border>
+                        <Border Background="{DynamicResource AmberSoftBrush}" CornerRadius="10" Padding="11,7" Margin="0,6,0,0"
+                                Visibility="{Binding MicSilenceWarning, Converter={StaticResource StrToVis}}">
+                            <TextBlock Text="{Binding MicSilenceWarning}" FontSize="11.5" Foreground="{DynamicResource AmberBrush}" TextWrapping="Wrap" />
+                        </Border>
+
+                        <!-- 行动按钮 -->
+                        <WrapPanel Margin="0,10,0,0">
+                            <Button Content="🎭 演奏模式" Command="{Binding EnterPerformanceModeCommand}" Style="{StaticResource BtnPrimary}" Padding="16,10" Margin="0,0,8,8" FontSize="13.5" />
+                            <Button Content="{Binding FollowButtonText}" Command="{Binding StartFollowCommand}" Style="{StaticResource BtnSecondary}" Padding="13,10" Margin="0,0,8,8" />
+                            <Button Content="{Binding DemoButtonText}" Command="{Binding PlayDemoCommand}" Style="{StaticResource BtnSecondary}" Padding="13,10" Margin="0,0,8,8" />
+                            <Button Content="跳过这个音 →" Command="{Binding SkipTargetCommand}" Style="{StaticResource BtnGhost}" Padding="8,10" Margin="0,0,8,8"
+                                    Visibility="{Binding IsFollowing, Converter={StaticResource BoolToVis}}" />
+                        </WrapPanel>
+
+                        <!-- 跟吹设置 -->
+                        <Border Style="{StaticResource CardSoft}" Padding="11,10" Margin="0,2,0,0">
+                            <StackPanel>
+                                <!-- 判定 -->
+                                <WrapPanel Margin="0,0,0,8">
+                                    <TextBlock Text="判定" FontSize="11.5" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center" Width="38" />
+                                    <Button Content="🎯 严格：吹对目标音才过" Command="{Binding UseStrictJudgeCommand}" Margin="0,0,7,0" Padding="10,6" FontSize="12">
+                                        <Button.Style>
+                                            <Style TargetType="Button" BasedOn="{StaticResource BtnSecondary}">
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsLooseMode}" Value="False">
+                                                        <Setter Property="Background" Value="{DynamicResource TealSoftBrush}" />
+                                                        <Setter Property="BorderBrush" Value="{DynamicResource TealBrush}" />
+                                                        <Setter Property="Foreground" Value="{DynamicResource TealBrush}" />
+                                                        <Setter Property="FontWeight" Value="SemiBold" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Button.Style>
+                                    </Button>
+                                    <Button Content="💨 宽松：吹一声就过" Command="{Binding UseLooseJudgeCommand}" Padding="10,6" FontSize="12">
+                                        <Button.Style>
+                                            <Style TargetType="Button" BasedOn="{StaticResource BtnSecondary}">
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsLooseMode}" Value="True">
+                                                        <Setter Property="Background" Value="{DynamicResource AmberSoftBrush}" />
+                                                        <Setter Property="BorderBrush" Value="{DynamicResource AmberBrush}" />
+                                                        <Setter Property="Foreground" Value="{DynamicResource AmberBrush}" />
+                                                        <Setter Property="FontWeight" Value="SemiBold" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Button.Style>
+                                    </Button>
+                                </WrapPanel>
+                                <!-- 麦克风 -->
+                                <Grid Margin="0,0,0,8">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="38" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="麦克风" FontSize="11.5" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center" />
+                                    <ComboBox Grid.Column="1" Style="{StaticResource AppCombo}" ItemsSource="{Binding MicDeviceNames}"
+                                              SelectedIndex="{Binding SelectedMicDeviceIndex, Mode=TwoWay}" Margin="0,0,7,0" />
+                                    <Button Grid.Column="2" Content="{Binding MicButtonText}" Command="{Binding ToggleMicCommand}" Style="{StaticResource BtnSecondary}" Padding="10,6" FontSize="12" />
+                                </Grid>
+                                <!-- 节奏 -->
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="38" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="节奏" FontSize="11.5" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center" />
+                                    <Slider Grid.Column="1" Style="{StaticResource AppSlider}" Minimum="50" Maximum="160" Value="{Binding Bpm, Mode=TwoWay}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                    <TextBlock Grid.Column="2" Text="{Binding BpmText}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource InkBrush}" VerticalAlignment="Center" Width="58" />
+                                    <Button Grid.Column="3" Content="{Binding DefaultBpmText}" Command="{Binding ResetBpmCommand}" Style="{StaticResource BtnGhost}" Padding="6,4" FontSize="10.5" ToolTip="恢复曲目默认节奏" Margin="0,0,4,0" />
+                                    <Button Grid.Column="4" Content="🥁 节拍器" Command="{Binding ToggleMetronomeCommand}" Padding="9,5" FontSize="11.5">
+                                        <Button.Style>
+                                            <Style TargetType="Button" BasedOn="{StaticResource BtnSecondary}">
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsMetronomeOn}" Value="True">
+                                                        <Setter Property="Background" Value="{DynamicResource TealSoftBrush}" />
+                                                        <Setter Property="BorderBrush" Value="{DynamicResource TealBrush}" />
+                                                        <Setter Property="Foreground" Value="{DynamicResource TealBrush}" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Button.Style>
+                                    </Button>
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </Border>
+
+                <!-- 右：曲谱与提示 -->
+                <Border Grid.Column="2" Style="{StaticResource Card}" Padding="18,16" VerticalAlignment="Top">
+                    <StackPanel>
+                        <Grid>
+                            <TextBlock Text="曲谱" Style="{StaticResource KickerStyle}" />
+                            <StackPanel HorizontalAlignment="Right" Orientation="Horizontal">
+                                <Border Style="{StaticResource Pill}" Padding="10,3">
+                                    <TextBlock Text="{Binding AccuracyText}" FontSize="11.5" Foreground="{DynamicResource InkBrush}" />
+                                </Border>
+                            </StackPanel>
+                        </Grid>
+
+                        <ItemsControl ItemsSource="{Binding Bars}" Margin="0,10,0,0">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <WrapPanel />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Style="{StaticResource CardSoft}" Padding="7,5" Margin="0,0,8,8" Background="{DynamicResource Surface2Brush}">
+                                        <ItemsControl ItemsSource="{Binding Notes}">
+                                            <ItemsControl.ItemsPanel>
+                                                <ItemsPanelTemplate>
+                                                    <StackPanel Orientation="Horizontal" />
+                                                </ItemsPanelTemplate>
+                                            </ItemsControl.ItemsPanel>
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Border Style="{StaticResource SheetCell}">
+                                                        <StackPanel Orientation="Horizontal">
+                                                            <StackPanel VerticalAlignment="Center">
+                                                                <TextBlock Style="{StaticResource SheetDot}" Text="•" Visibility="{Binding HasHighDot, Converter={StaticResource BoolToVis}}" />
+                                                                <TextBlock Style="{StaticResource SheetText}" Text="{Binding NumberText}" />
+                                                                <TextBlock Style="{StaticResource SheetDot}" Text="•" Visibility="{Binding HasLowDot, Converter={StaticResource BoolToVis}}" />
+                                                            </StackPanel>
+                                                            <TextBlock Style="{StaticResource SheetText}" Text="{Binding DashText}" Margin="2,0,0,0" VerticalAlignment="Center"
+                                                                       Visibility="{Binding HasDash, Converter={StaticResource BoolToVis}}" />
+                                                        </StackPanel>
+                                                    </Border>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
+                        <Border Style="{StaticResource CardSoft}" Margin="0,4,0,0" Background="{DynamicResource TealSoftBrush}" BorderBrush="{DynamicResource TealBrush}">
+                            <StackPanel>
+                                <TextBlock Text="吹奏小提示" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource TealBrush}" />
+                                <TextBlock Text="{Binding Tip}" FontSize="12.5" Foreground="{DynamicResource InkBrush}" TextWrapping="Wrap" LineHeight="20" Margin="0,5,0,0" />
+                            </StackPanel>
+                        </Border>
+
+                        <TextBlock Text="低音 6 是全部按住 · 高音 4 是全部放开 · 13 个自然音，循序渐进不要急。" FontSize="11" Foreground="{DynamicResource FaintBrush}" TextWrapping="Wrap" Margin="2,10,0,0" />
+                    </StackPanel>
+                </Border>
+                </Grid>
+            </StackPanel>
+        </Grid>
+
+        <!-- ================= 演奏模式（音游式跟吹舞台） ================= -->
+        <Grid Visibility="{Binding IsPerformanceMode, Converter={StaticResource BoolToVis}}">
+            <StackPanel>
+                <!-- 舞台顶栏 -->
+                <Border Style="{StaticResource Card}" BorderThickness="0" Padding="15,9" Background="{DynamicResource BrandGradientBrush}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <Button Grid.Column="0" Content="← 退出演奏" Command="{Binding ExitPerformanceModeCommand}" Style="{StaticResource BtnOnBrandGhost}" Padding="13,7" VerticalAlignment="Center" />
+                        <StackPanel Grid.Column="1" HorizontalAlignment="Center" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding Title}" FontFamily="{StaticResource DisplayFont}" FontSize="21" FontWeight="Bold" Foreground="White" HorizontalAlignment="Center" />
+                            <TextBlock HorizontalAlignment="Center" FontSize="11.5" Foreground="#CFE0DA" Margin="0,2,0,0">
+                                <Run Text="进度 " /><Run Text="{Binding TargetProgressText}" /><Run Text=" · " /><Run Text="{Binding AccuracyText}" />
+                            </TextBlock>
+                        </StackPanel>
+                        <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding BpmText}" FontSize="13" FontWeight="SemiBold" Foreground="White" VerticalAlignment="Center" Margin="0,0,7,0" />
+                            <Button Content="🥁 节拍器" Command="{Binding ToggleMetronomeCommand}" Padding="11,6" FontSize="12">
+                                <Button.Style>
+                                    <Style TargetType="Button" BasedOn="{StaticResource BtnOnBrandGhost}">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsMetronomeOn}" Value="True">
+                                                <Setter Property="Background" Value="#D9824D" />
+                                                <Setter Property="BorderBrush" Value="#D9824D" />
+                                                <Setter Property="Foreground" Value="White" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Button.Style>
+                            </Button>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+
+                <!-- 进度条 -->
+                <ProgressBar Style="{StaticResource ThinProgress}" Minimum="0" Maximum="100" Value="{Binding ProgressPercent, Mode=OneWay}" Height="6" Margin="4,6,4,7" />
+
+                <!-- 演奏设置条 -->
+                <Border Style="{StaticResource Card}" Padding="11,7" Margin="0,0,0,8"
+                        Visibility="{Binding IsCompleted, Converter={StaticResource BoolToVisInv}}">
+                    <WrapPanel VerticalAlignment="Center">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,2,16,2">
+                            <TextBlock Text="判定" FontSize="11.5" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                            <Button Content="🎯 严格识别" Command="{Binding UseStrictJudgeCommand}" Padding="10,5" Margin="0,0,6,0" FontSize="12">
+                                <Button.Style>
+                                    <Style TargetType="Button" BasedOn="{StaticResource BtnSecondary}">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsLooseMode}" Value="False">
+                                                <Setter Property="Background" Value="{DynamicResource TealSoftBrush}" />
+                                                <Setter Property="BorderBrush" Value="{DynamicResource TealBrush}" />
+                                                <Setter Property="Foreground" Value="{DynamicResource TealBrush}" />
+                                                <Setter Property="FontWeight" Value="SemiBold" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Button.Style>
+                            </Button>
+                            <Button Content="💨 宽松：吹一声就过" Command="{Binding UseLooseJudgeCommand}" Padding="10,5" FontSize="12">
+                                <Button.Style>
+                                    <Style TargetType="Button" BasedOn="{StaticResource BtnSecondary}">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsLooseMode}" Value="True">
+                                                <Setter Property="Background" Value="{DynamicResource AmberSoftBrush}" />
+                                                <Setter Property="BorderBrush" Value="{DynamicResource AmberBrush}" />
+                                                <Setter Property="Foreground" Value="{DynamicResource AmberBrush}" />
+                                                <Setter Property="FontWeight" Value="SemiBold" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Button.Style>
+                            </Button>
+                        </StackPanel>
+
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,2,16,2">
+                            <TextBlock Text="麦克风" FontSize="11.5" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                            <ComboBox Style="{StaticResource AppCombo}" Width="178" ItemsSource="{Binding MicDeviceNames}"
+                                      SelectedIndex="{Binding SelectedMicDeviceIndex, Mode=TwoWay}" Margin="0,0,6,0" />
+                            <Button Content="{Binding MicButtonText}" Command="{Binding ToggleMicCommand}" Style="{StaticResource BtnSecondary}" Padding="10,5" FontSize="12" />
+                        </StackPanel>
+
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,2,0,2">
+                            <TextBlock Text="节奏" FontSize="11.5" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                            <Slider Style="{StaticResource AppSlider}" Minimum="50" Maximum="160" Value="{Binding Bpm, Mode=TwoWay}" Width="130" VerticalAlignment="Center" Margin="0,0,8,0" />
+                            <TextBlock Text="{Binding BpmText}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource InkBrush}" VerticalAlignment="Center" Width="56" />
+                            <Button Content="{Binding DefaultBpmText}" Command="{Binding ResetBpmCommand}" Style="{StaticResource BtnGhost}" Padding="6,4" FontSize="10.5" ToolTip="恢复曲目默认节奏" />
+                        </StackPanel>
+                    </WrapPanel>
+                </Border>
+
+                <!-- 主演奏区 -->
+                <Grid Visibility="{Binding IsCompleted, Converter={StaticResource BoolToVisInv}}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="1.02*" />
+                        <ColumnDefinition Width="14" />
+                        <ColumnDefinition Width="1.06*" />
+                    </Grid.ColumnDefinitions>
+
+                    <!-- 当前音 + 反馈 -->
+                    <Border Grid.Column="0" Style="{StaticResource Card}" Padding="18,14">
+                        <StackPanel HorizontalAlignment="Center">
+                            <TextBlock Text="现在吹这个音" Style="{StaticResource KickerStyle}" HorizontalAlignment="Center" />
+                            <Border Width="150" Height="150" CornerRadius="75" Background="{DynamicResource PrimarySoftBrush}" Margin="0,8,0,2" HorizontalAlignment="Center">
+                                <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                                    <TextBlock Text="•" FontSize="18" Foreground="{DynamicResource PrimaryBrush}" HorizontalAlignment="Center" Margin="0,-4,0,-14"
+                                               Visibility="{Binding TargetHasHighDot, Converter={StaticResource BoolToVis}}" />
+                                    <TextBlock Text="{Binding TargetJianpu}" FontFamily="{StaticResource DisplayFont}" FontSize="82" FontWeight="Bold"
+                                               Foreground="{DynamicResource PrimaryBrush}" HorizontalAlignment="Center" />
+                                    <TextBlock Text="•" FontSize="18" Foreground="{DynamicResource PrimaryBrush}" HorizontalAlignment="Center" Margin="0,-18,0,-4"
+                                               Visibility="{Binding TargetHasLowDot, Converter={StaticResource BoolToVis}}" />
+                                </StackPanel>
+                            </Border>
+                            <TextBlock Text="{Binding TargetNoteName}" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource InkBrush}" HorizontalAlignment="Center" TextWrapping="Wrap" />
+                            <Border Background="{DynamicResource TealSoftBrush}" CornerRadius="10" Padding="13,7" Margin="0,9,0,0" MinWidth="280"
+                                    Visibility="{Binding LiveHeardText, Converter={StaticResource StrToVis}}">
+                                <TextBlock Text="{Binding LiveHeardText}" FontSize="13.5" FontWeight="SemiBold" Foreground="{DynamicResource TealBrush}"
+                                           HorizontalAlignment="Center" TextWrapping="Wrap" />
+                            </Border>
+                            <Border Style="{StaticResource CardSoft}" Padding="12,8" Margin="0,8,0,0" MinWidth="280">
+                                <TextBlock Text="{Binding FeedbackText}" FontSize="13.5" Foreground="{DynamicResource InkBrush}" TextWrapping="Wrap" TextAlignment="Center" />
+                            </Border>
+                            <Border Background="{DynamicResource AmberSoftBrush}" CornerRadius="10" Padding="10,6" Margin="0,7,0,0"
+                                    Visibility="{Binding MicSilenceWarning, Converter={StaticResource StrToVis}}">
+                                <TextBlock Text="{Binding MicSilenceWarning}" FontSize="11.5" Foreground="{DynamicResource AmberBrush}" TextWrapping="Wrap" />
+                            </Border>
+                            <Button Content="跳过这个音 →" Command="{Binding SkipTargetCommand}" Style="{StaticResource BtnSecondary}" Margin="0,10,0,0" Padding="12,6" HorizontalAlignment="Center" />
+                        </StackPanel>
+                    </Border>
+
+                    <!-- 指法板 -->
+                    <Border Grid.Column="2" Style="{StaticResource Card}" Padding="12,10">
+                        <StackPanel>
+                            <TextBlock Text="手指按这里（金色呼吸圈 = 要按住的孔）" Style="{StaticResource KickerStyle}" HorizontalAlignment="Center" />
+                            <controls:OcarinaBoard ClosedMask="{Binding BoardClosedMask}" PulseClosed="True" Height="308" Margin="0,2,0,0" />
+                        </StackPanel>
+                    </Border>
+                </Grid>
+
+                <!-- 音符轨道 -->
+                <Border Style="{StaticResource Card}" Padding="12,9" Margin="0,8,0,0"
+                        Visibility="{Binding IsCompleted, Converter={StaticResource BoolToVisInv}}">
+                    <StackPanel>
+                        <Grid>
+                            <TextBlock Text="音符轨道" Style="{StaticResource KickerStyle}" />
+                            <TextBlock Text="吹对自动跳到下一个 · 已吹过淡出 · 当前朱砂高亮" FontSize="11" Foreground="{DynamicResource FaintBrush}" HorizontalAlignment="Right" />
+                        </Grid>
+                        <ScrollViewer MaxHeight="92" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Margin="0,6,0,0">
+                            <ItemsControl ItemsSource="{Binding StageNotes}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <WrapPanel />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Style="{StaticResource StageNoteTile}">
+                                            <StackPanel Orientation="Horizontal">
+                                                <StackPanel VerticalAlignment="Center">
+                                                    <TextBlock Style="{StaticResource StageNoteDot}" Text="•" Visibility="{Binding HasHighDot, Converter={StaticResource BoolToVis}}" />
+                                                    <TextBlock Style="{StaticResource StageNoteText}" Text="{Binding NumberText}" />
+                                                    <TextBlock Style="{StaticResource StageNoteDot}" Text="•" Visibility="{Binding HasLowDot, Converter={StaticResource BoolToVis}}" />
+                                                </StackPanel>
+                                                <TextBlock Style="{StaticResource StageNoteText}" Text="{Binding DashText}" Margin="2,0,0,0" VerticalAlignment="Center"
+                                                           Visibility="{Binding HasDash, Converter={StaticResource BoolToVis}}" />
+                                            </StackPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                    </StackPanel>
+                </Border>
+
+                <!-- 完成卡片 -->
+                <Border Style="{StaticResource Card}" Background="{DynamicResource TealSoftBrush}" BorderBrush="{DynamicResource TealBrush}" Padding="28" Margin="0,8,0,0"
+                        Visibility="{Binding IsCompleted, Converter={StaticResource BoolToVis}}">
+                    <StackPanel HorizontalAlignment="Center">
+                        <TextBlock Text="🎉" FontSize="40" HorizontalAlignment="Center" />
+                        <TextBlock Text="{Binding CompletionTitle}" FontFamily="{StaticResource DisplayFont}" FontSize="30" FontWeight="Bold"
+                                   Foreground="{DynamicResource TealBrush}" HorizontalAlignment="Center" Margin="0,6,0,0" />
+                        <TextBlock Text="{Binding CompletionDetail}" Style="{StaticResource BodyStyle}" FontSize="15" Margin="0,8,0,0" HorizontalAlignment="Center" TextAlignment="Center" />
+                        <TextBlock Text="{Binding UnlockedText}" FontSize="13" Foreground="{DynamicResource AmberBrush}" Margin="0,6,0,0" HorizontalAlignment="Center"
+                                   Visibility="{Binding UnlockedText, Converter={StaticResource StrToVis}}" />
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,18,0,0">
+                            <Button Content="🔁 再吹一次" Command="{Binding EnterPerformanceModeCommand}" Style="{StaticResource BtnPrimary}" Margin="0,0,10,0" Padding="18,10" />
+                            <Button Content="返回曲谱馆" Command="{Binding ExitPerformanceToLibraryCommand}" Style="{StaticResource BtnSecondary}" Padding="18,10" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </Grid>
+    </Grid>
+</UserControl>

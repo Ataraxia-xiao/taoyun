@@ -1,0 +1,240 @@
+<UserControl x:Class="Taoyun.App.Views.PlayView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:Taoyun.App.Controls"
+             xmlns:vm="clr-namespace:Taoyun.App.ViewModels">
+    <UserControl.Resources>
+        <Style x:Key="PadBorder" TargetType="Border">
+            <Setter Property="Background" Value="{DynamicResource Surface2Brush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource LineBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="10" />
+            <Setter Property="Margin" Value="3" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsActive}" Value="True">
+                    <Setter Property="Background" Value="{DynamicResource PrimaryBrush}" />
+                    <Setter Property="BorderBrush" Value="{DynamicResource PrimaryHoverBrush}" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="PadText" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
+            <Setter Property="TextAlignment" Value="Center" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsActive}" Value="True">
+                    <Setter Property="Foreground" Value="White" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <DataTemplate x:Key="PadTemplate">
+            <Border Style="{StaticResource PadBorder}" Width="55" Height="64"
+                    PreviewMouseLeftButtonDown="OnPadDown" PreviewMouseLeftButtonUp="OnPadUp" MouseLeave="OnPadLeave">
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock Style="{StaticResource PadText}" Text="{Binding KeyLabel}" FontSize="10" Opacity="0.7" />
+                    <TextBlock Style="{StaticResource PadText}" Text="{Binding JianpuText}" FontSize="18" FontWeight="SemiBold" />
+                    <TextBlock Style="{StaticResource PadText}" Text="{Binding NoteName}" FontSize="9" Opacity="0.7" />
+                </StackPanel>
+            </Border>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <StackPanel>
+        <Border Style="{StaticResource CardSoft}" Background="{DynamicResource AmberSoftBrush}" BorderBrush="{DynamicResource AmberBrush}" Margin="0,0,0,14"
+                Visibility="{Binding AudioNotice, Converter={StaticResource StrToVis}}">
+            <TextBlock Text="{Binding AudioNotice}" Foreground="{DynamicResource AmberBrush}" FontSize="12.5" TextWrapping="Wrap" />
+        </Border>
+
+        <!-- 工具栏 -->
+        <Border Style="{StaticResource Card}" Padding="18,12">
+            <WrapPanel Orientation="Horizontal">
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,2,20,2">
+                    <TextBlock Text="音量" Style="{StaticResource MutedStyle}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                    <Slider Style="{StaticResource AppSlider}" Width="140" Minimum="0" Maximum="100" Value="{Binding Volume, Mode=TwoWay}" VerticalAlignment="Center" />
+                    <TextBlock Text="{Binding VolumeText}" FontSize="12.5" Foreground="{DynamicResource InkBrush}" VerticalAlignment="Center" Margin="8,0,0,0" Width="38" />
+                </StackPanel>
+
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,2,20,2">
+                    <TextBlock Text="音色" Style="{StaticResource MutedStyle}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                    <ItemsControl ItemsSource="{Binding TimbreOptions}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <StackPanel Orientation="Horizontal" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Button Style="{StaticResource SelectableChip}" Padding="10,5" FontSize="12" Margin="0,0,6,0"
+                                        Content="{Binding Title}" ToolTip="{Binding Hint}"
+                                        Command="{Binding DataContext.SelectTimbreCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                        CommandParameter="{Binding}" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,2,20,2">
+                    <Button Command="{Binding ToggleMetronomeCommand}" Margin="0,0,10,0" Padding="12,6">
+                        <Button.Style>
+                            <Style TargetType="Button" BasedOn="{StaticResource BtnSecondary}">
+                                <Setter Property="FontSize" Value="12.5" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsMetronomeOn}" Value="True">
+                                        <Setter Property="Background" Value="{DynamicResource PrimarySoftBrush}" />
+                                        <Setter Property="BorderBrush" Value="{DynamicResource PrimaryBrush}" />
+                                        <Setter Property="Foreground" Value="{DynamicResource PrimaryBrush}" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                        <TextBlock>
+                            <Run Text="🥁 " /><Run Text="节拍器" />
+                        </TextBlock>
+                    </Button>
+                    <Slider Style="{StaticResource AppSlider}" Width="110" Minimum="40" Maximum="160" Value="{Binding Bpm, Mode=TwoWay}" VerticalAlignment="Center" />
+                    <TextBlock Text="{Binding BpmText}" FontSize="12.5" Foreground="{DynamicResource InkBrush}" VerticalAlignment="Center" Margin="8,0,0,0" Width="58" />
+                </StackPanel>
+
+                <Button Content="🎵 试听音阶" Command="{Binding PlayScaleCommand}" Style="{StaticResource BtnSecondary}" Padding="12,6" VerticalAlignment="Center" Margin="0,2,0,2" />
+            </WrapPanel>
+        </Border>
+
+        <!-- 主体 -->
+        <Grid Margin="0,14,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="1.05*" />
+                <ColumnDefinition Width="14" />
+                <ColumnDefinition Width="1*" />
+            </Grid.ColumnDefinitions>
+
+            <!-- 当前音符 + 指法板 -->
+            <Border Grid.Column="0" Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock Text="当前音符" Style="{StaticResource KickerStyle}" />
+                    <TextBlock Text="{Binding CurrentNoteTitle}" FontSize="34" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryBrush}" Margin="0,2,0,0" />
+                    <TextBlock Text="{Binding CurrentNoteSub}" Style="{StaticResource MutedStyle}" />
+                    <controls:OcarinaBoard ClosedMask="{Binding ClosedMask}" PulseClosed="True" Height="270" Margin="0,8,0,4" />
+                    <Border Style="{StaticResource CardSoft}">
+                        <TextBlock Style="{StaticResource MutedStyle}" Text="按住音符键持续发声，松开即收音；同时按住多个键可以吹出和弦。" />
+                    </Border>
+                </StackPanel>
+            </Border>
+
+            <!-- 琴键 + 录音 -->
+            <StackPanel Grid.Column="2">
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <TextBlock Text="琴键（键盘或鼠标都能弹）" Style="{StaticResource KickerStyle}" Margin="0,0,0,8" />
+                        <ItemsControl ItemsSource="{Binding TopPads}" ItemTemplate="{StaticResource PadTemplate}" HorizontalAlignment="Center">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <StackPanel Orientation="Horizontal" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                        </ItemsControl>
+                        <ItemsControl ItemsSource="{Binding MidPads}" ItemTemplate="{StaticResource PadTemplate}" HorizontalAlignment="Center">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <StackPanel Orientation="Horizontal" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                        </ItemsControl>
+                        <ItemsControl ItemsSource="{Binding BottomPads}" ItemTemplate="{StaticResource PadTemplate}" HorizontalAlignment="Center">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <StackPanel Orientation="Horizontal" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                        </ItemsControl>
+                        <TextBlock Style="{StaticResource MutedStyle}" Margin="4,8,4,0" TextAlignment="Center"
+                                    Text="低音6~7：Z X ｜ 中音1~7：A S D F G H J ｜ 高音1~4：Q W E R" />
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource Card}" Margin="0,14,0,0">
+                    <StackPanel>
+                        <TextBlock Text="🎤 麦克风：听你吹真实陶笛（实时识别音高）" Style="{StaticResource KickerStyle}" Margin="0,0,0,10" />
+                        <StackPanel Orientation="Horizontal">
+                            <Button Command="{Binding ToggleMicCommand}" Margin="0,0,12,0" Style="{StaticResource BtnSecondary}">
+                                <TextBlock Text="{Binding MicButtonText}" />
+                            </Button>
+                            <TextBlock Text="{Binding DetectedText}" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryBrush}"
+                                       VerticalAlignment="Center" TextWrapping="Wrap" />
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                            <TextBlock Text="麦克风设备：" Style="{StaticResource MutedStyle}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                            <ComboBox Style="{StaticResource AppCombo}" ItemsSource="{Binding MicDeviceNames}" SelectedIndex="{Binding SelectedMicDeviceIndex, Mode=TwoWay}"
+                                      MinWidth="260" Height="26" VerticalContentAlignment="Center" Padding="6,2"
+                                      Foreground="{DynamicResource InkBrush}" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource LineBrush}" />
+                        </StackPanel>
+                        <TextBlock Text="{Binding MicStatus}" Style="{StaticResource MutedStyle}" Margin="0,8,0,0" TextWrapping="Wrap" />
+                        <Border Background="{DynamicResource AmberSoftBrush}" CornerRadius="10" Padding="12,8" Margin="0,8,0,0"
+                                Visibility="{Binding MicSilenceWarning, Converter={StaticResource StrToVis}}">
+                            <TextBlock Text="{Binding MicSilenceWarning}" FontSize="12.5" Foreground="{DynamicResource AmberBrush}" TextWrapping="Wrap" />
+                        </Border>
+                        <StackPanel Orientation="Horizontal" Margin="0,8,0,0" Visibility="{Binding MicLevelText, Converter={StaticResource StrToVis}}">
+                            <ProgressBar Width="160" Height="8" Minimum="0" Maximum="100" Value="{Binding MicLevel, Mode=OneWay}"
+                                         Foreground="{DynamicResource PrimaryBrush}" Background="{DynamicResource LineBrush}" BorderThickness="0" VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding MicLevelText}" Style="{StaticResource MutedStyle}" Margin="10,0,0,0" VerticalAlignment="Center" TextWrapping="Wrap" />
+                        </StackPanel>
+                        <TextBlock Text="{Binding MicRawText}" FontSize="11.5" Foreground="{DynamicResource FaintBrush}" Margin="0,4,0,0"
+                                   Visibility="{Binding MicRawText, Converter={StaticResource StrToVis}}" />
+
+                        <Border Height="1" Background="{DynamicResource LineBrush}" Margin="0,12,0,10" />
+
+                        <TextBlock Text="录音（用麦克风录下你吹的陶笛，可回放）" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource InkBrush}" Margin="0,0,0,8" />
+                        <StackPanel Orientation="Horizontal">
+                            <Button Command="{Binding ToggleMicRecordCommand}" Margin="0,0,10,0">
+                                <Button.Style>
+                                    <Style TargetType="Button" BasedOn="{StaticResource BtnSecondary}">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsMicRecording}" Value="True">
+                                                <Setter Property="Background" Value="{DynamicResource RoseSoftBrush}" />
+                                                <Setter Property="Foreground" Value="{DynamicResource RoseBrush}" />
+                                                <Setter Property="BorderBrush" Value="{DynamicResource RoseBrush}" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Button.Style>
+                                <TextBlock Text="{Binding MicRecordButtonText}" />
+                            </Button>
+                            <Button Content="{Binding MicPlayButtonText}" Command="{Binding ToggleMicPlayCommand}" Style="{StaticResource BtnPrimary}" />
+                        </StackPanel>
+                        <TextBlock Text="{Binding MicRecordStatus}" Style="{StaticResource MutedStyle}" Margin="0,8,0,0" TextWrapping="Wrap"
+                                   Visibility="{Binding MicRecordStatus, Converter={StaticResource StrToVis}}" />
+
+                        <Border Height="1" Background="{DynamicResource LineBrush}" Margin="0,12,0,10" />
+
+                        <TextBlock Text="软件琴键演奏回放（不接麦克风也能用）：" Style="{StaticResource MutedStyle}" Margin="0,0,0,8" />
+                        <StackPanel Orientation="Horizontal">
+                            <Button Command="{Binding ToggleRecordCommand}" Margin="0,0,10,0">
+                                <Button.Style>
+                                    <Style TargetType="Button" BasedOn="{StaticResource BtnSecondary}">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsRecording}" Value="True">
+                                                <Setter Property="Background" Value="{DynamicResource RoseSoftBrush}" />
+                                                <Setter Property="Foreground" Value="{DynamicResource RoseBrush}" />
+                                                <Setter Property="BorderBrush" Value="{DynamicResource RoseBrush}" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Button.Style>
+                                <TextBlock Text="{Binding RecordButtonText}" />
+                            </Button>
+                            <Button Content="{Binding ReplayButtonText}" Command="{Binding ReplayCommand}" Style="{StaticResource BtnSecondary}" />
+                        </StackPanel>
+                        <TextBlock Text="{Binding RecordStatus}" Style="{StaticResource MutedStyle}" Margin="0,8,0,0"
+                                   Visibility="{Binding RecordStatus, Converter={StaticResource StrToVis}}" />
+
+                        <Border Style="{StaticResource CardSoft}" Margin="0,10,0,0">
+                            <StackPanel>
+                                <TextBlock Text="最近吹奏" FontSize="11" Foreground="{DynamicResource FaintBrush}" />
+                                <TextBlock Text="{Binding RecentNotesText}" FontSize="13.5" Foreground="{DynamicResource InkBrush}" TextWrapping="Wrap" Margin="0,3,0,0" />
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </Grid>
+    </StackPanel>
+</UserControl>

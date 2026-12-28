@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Taoyun.App/Taoyun.App.csproj" />
+    <Project Path="src/Taoyun.Application/Taoyun.Application.csproj" />
+    <Project Path="src/Taoyun.Domain/Taoyun.Domain.csproj" />
+    <Project Path="src/Taoyun.Infrastructure/Taoyun.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Taoyun.Tests/Taoyun.Tests.csproj" />
+  </Folder>
+</Solution>
