@@ -342,10 +342,13 @@ public sealed class MicrophoneService : IDisposable
 
                     any = true;
                     var bytes = (int)hdr.dwBytesRecorded;
-                    if (bytes <= 0 || bytes > BufferFrames * 2) bytes = BufferFrames * 2;
+                    if (bytes > BufferFrames * 2) bytes = BufferFrames * 2;
                     var count = bytes / 2;
-                    Marshal.Copy(_data[i], _shortBuf, 0, count);
-                    ProcessSamples(count, bytes);
+                    if (count > 0)
+                    {
+                        Marshal.Copy(_data[i], _shortBuf, 0, count);
+                        ProcessSamples(count, bytes);
+                    }
 
                     // 只清 DONE 位，保留 PREPARED 位（否则 waveInAddBuffer 会返回参数错误 34，采集就停了）
                     hdr.dwFlags = WhdrPrepared;

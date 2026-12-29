@@ -83,6 +83,13 @@ public partial class MainWindow : Window
         if (DataContext is not MainViewModel vm) return;
         if (Keyboard.Modifiers != ModifierKeys.None) return;
         if (Keyboard.FocusedElement is TextBoxBase) return;
+        if (e.Key == Key.Escape && vm.CurrentView is SongsViewModel songs && songs.IsPerformanceMode)
+        {
+            // 演奏模式按 Esc 直接退出
+            songs.ExitPerformanceModeCommand.Execute(null);
+            e.Handled = true;
+            return;
+        }
         if (vm.CurrentView is not IKeyboardPlayable playable) return;
 
         var key = e.Key == Key.System ? e.SystemKey : e.Key;

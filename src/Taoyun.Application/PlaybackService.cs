@@ -7,10 +7,14 @@ namespace Taoyun.Application;
 public sealed class PlaybackService : IDisposable
 {
     public const int DemoVoice = 20;
-    public const int ReplayVoice = 21;
+    /// <summary>单音试听 / 音阶试听专用声部（与用户按键的 0..12 及示范声部隔离）。</summary>
+    public const int PreviewVoice = 22;
+    /// <summary>软件琴键录音回放的声部基址：每个音用 ReplayVoiceBase + noteIndex 独立发声，支持和弦/重叠音。</summary>
+    public const int ReplayVoiceBase = 24;
 
     private readonly IOcarinaAudioEngine _engine;
     private double _volume = 0.8;
+    private int _previewSequence;
 
     public PlaybackService(IOcarinaAudioEngine engine) => _engine = engine;
 
@@ -40,34 +44,58 @@ public sealed class PlaybackService : IDisposable
 
     public void Click(bool accent) => _engine.PlayClick(accent);
 
-    /// <summary>播放一个音并持续指定毫秒（用于指法页试听、示范）。</summary>
+    /// <summary>播放一个音并持续指定毫秒（用于指法页试听、示范）。
+    /// 使用独立的 <see cref="PreviewVoice"/>：快速连点试听时，旧音的取消回调不会把新音掐断。</summary>
     public async Task PlayNoteAsync(int noteIndex, int durationMs = 500, CancellationToken ct = default)
     {
-        NoteOn(noteIndex);
+        if (!FingeringChart.TryGetByIndex(noteIndex, out var note)) return;
+        var seq = Interlocked.Increment(ref _previewSequence);
+        _engine.NoteOn(PreviewVoice, note.Midi);
         try
         {
-            await Task.Delay(durationMs, ct).ConfigureAwait(false);
+            await Task.Delay(Math.Max(1, durationMs), ct).ConfigureAwait(false);
         }
         catch (OperationCanceledException)
         {
-            // 取消时也要保证收音
+            // 取消时也要保证收音（仅当没有更新的试听接管声部时）
         }
         finally
         {
-            NoteOff(noteIndex);
+            if (Volatile.Read(ref _previewSequence) == seq)
+                _engine.NoteOff(PreviewVoice);
         }
     }
 
-    /// <summary>依次播放一段音阶（用于试听）。</summary>
+    /// <summary>依次播放一段音阶/旋律试听（基于绝对时间轴，不累计漂移，也不受取消竞争影响）。</summary>
     public async Task PlaySequenceAsync(IEnumerable<int> noteIndexes, int noteMs = 280, int gapMs = 40, CancellationToken ct = default)
     {
-        foreach (var idx in noteIndexes)
+        var seq = Interlocked.Increment(ref _previewSequence);
+        var sw = Stopwatch.StartNew();
+        var offset = 0.0;
+        try
         {
-            ct.ThrowIfCancellationRequested();
-            NoteOn(idx);
-            try { await Task.Delay(noteMs, ct).ConfigureAwait(false); }
-            finally { NoteOff(idx); }
-            if (gapMs > 0) await Task.Delay(gapMs, ct).ConfigureAwait(false);
+            foreach (var idx in noteIndexes)
+            {
+                ct.ThrowIfCancellationRequested();
+                if (!FingeringChart.TryGetByIndex(idx, out var note)) continue;
+                await DelayUntilAsync(sw, offset, ct).ConfigureAwait(false);
+                _engine.NoteOn(PreviewVoice, note.Midi);
+                try
+                {
+                    await DelayUntilAsync(sw, offset + Math.Max(1, noteMs), ct).ConfigureAwait(false);
+                }
+                finally
+                {
+                    if (Volatile.Read(ref _previewSequence) == seq)
+                        _engine.NoteOff(PreviewVoice);
+                }
+                offset += Math.Max(1, noteMs) + Math.Max(0, gapMs);
+            }
+        }
+        finally
+        {
+            if (Volatile.Read(ref _previewSequence) == seq)
+                _engine.NoteOff(PreviewVoice);
         }
     }
 

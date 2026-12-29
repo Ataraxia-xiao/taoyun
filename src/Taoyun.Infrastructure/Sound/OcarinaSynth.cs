@@ -13,7 +13,8 @@ namespace Taoyun.Infrastructure.Sound;
 public sealed class OcarinaSynth
 {
     public const int SampleRate = 44100;
-    public const int MaxVoices = 24;
+    /// <summary>最大同时发声数：满足按键 13 音 + 示范/试听声部 + 回放每音独立声部。</summary>
+    public const int MaxVoices = 48;
     private const double TwoPi = Math.PI * 2.0;
     private const double RetriggerFadeSeconds = 0.005;
 

@@ -87,7 +87,7 @@
                     </StackPanel>
 
                     <StackPanel Visibility="{Binding IsChallengeActive, Converter={StaticResource BoolToVis}}">
-                        <TextBlock Text="请吹出这个音：" Style="{StaticResource MutedStyle}" Margin="0,8,0,0" />
+                        <TextBlock Text="请摆出这个音的指法：" Style="{StaticResource MutedStyle}" Margin="0,8,0,0" />
                         <StackPanel Orientation="Horizontal" Margin="0,2,0,2">
                             <TextBlock Text="{Binding ChallengePrompt}" FontSize="32" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryBrush}" />
                             <TextBlock Text="{Binding ChallengePromptSub}" FontSize="13" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Bottom" Margin="10,0,0,6" />

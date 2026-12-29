@@ -557,7 +557,7 @@
                             <TextBlock Text="吹对自动跳到下一个 · 已吹过淡出 · 当前朱砂高亮" FontSize="11" Foreground="{DynamicResource FaintBrush}" HorizontalAlignment="Right" />
                         </Grid>
                         <ScrollViewer MaxHeight="92" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Margin="0,6,0,0">
-                            <ItemsControl ItemsSource="{Binding StageNotes}">
+                            <ItemsControl x:Name="StageNotesList" ItemsSource="{Binding StageNotes}">
                                 <ItemsControl.ItemsPanel>
                                     <ItemsPanelTemplate>
                                         <WrapPanel />

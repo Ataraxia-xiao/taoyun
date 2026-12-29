@@ -96,6 +96,8 @@ public sealed partial class SongsViewModel : ObservableObject, IPageViewModel, I
     [ObservableProperty] private string defaultBpmText = "";
     [ObservableProperty] private double progressPercent;
     [ObservableProperty] private int selectedMicDeviceIndex;
+    /// <summary>当前正在吹/示范的曲谱音符（用于演奏模式音符轨道自动滚动到可见位置）。</summary>
+    [ObservableProperty] private SheetNoteVm? activeSheetNote;
 
     public ObservableCollection<SongListItemVm> Songs { get; } = new();
     public int SongCount => Songs.Count;
@@ -121,6 +123,8 @@ public sealed partial class SongsViewModel : ObservableObject, IPageViewModel, I
     private readonly List<int> _micDeviceIds = new();
     private CancellationTokenSource? _demoCts;
     private CancellationTokenSource? _metroCts;
+    private Task? _pendingPartialRecord;
+    private Task? _pendingCompleteRecord;
 
     public SongsViewModel(
         PracticeService practice,
@@ -182,22 +186,42 @@ public sealed partial class SongsViewModel : ObservableObject, IPageViewModel, I
         IsSongDetailOpen = false;
     }
 
-    public Task OnNavigatedFromAsync()
+    public async Task OnNavigatedFromAsync()
     {
         if (IsPerformanceMode) SetPerformanceMode(false);
-        StopMic();
-        Deactivate();
-        return Task.CompletedTask;
+        StopEverything();
+        await AwaitPendingRecordsAsync();
+    }
+
+    private async Task AwaitPendingRecordsAsync()
+    {
+        var partial = _pendingPartialRecord;
+        var complete = _pendingCompleteRecord;
+        _pendingPartialRecord = null;
+        _pendingCompleteRecord = null;
+        var tasks = new List<Task>();
+        if (partial is not null) tasks.Add(partial);
+        if (complete is not null) tasks.Add(complete);
+        if (tasks.Count == 0) return;
+        try { await Task.WhenAll(tasks); }
+        catch { /* 记录方法内部已捕获并写入日志 */ }
     }
 
     public void Deactivate()
     {
+        // 窗口失焦时只松开还按着的键盘音符，避免长音一直响；
+        // 不打断跟吹/示范/演奏模式，切回窗口还能接着练（离开页面时由 StopEverything 完整清理）
+        ReleaseActiveNotes();
+    }
+
+    private void StopEverything()
+    {
         if (IsFollowing) StopFollow();
-        if (IsPerformanceMode) SetPerformanceMode(false);
         StopDemo();
         _demoCts?.Cancel();
         StopMetronome();
         ReleaseActiveNotes();
+        StopMic();
         _playback.NoteOffVoice(PlaybackService.DemoVoice);
         _followWatch.Stop();
     }
@@ -244,12 +268,7 @@ public sealed partial class SongsViewModel : ObservableObject, IPageViewModel, I
     [RelayCommand]
     private void BackToLibrary()
     {
-        if (IsFollowing) StopFollow();
-        StopDemo();
-        _demoCts?.Cancel();
-        StopMetronome();
-        ReleaseActiveNotes();
-        StopMic();
+        StopEverything();
         IsSongDetailOpen = false;
         _ = RefreshProgressAsync();
     }
@@ -331,6 +350,7 @@ public sealed partial class SongsViewModel : ObservableObject, IPageViewModel, I
         foreach (var n in _playable) n.IsCurrent = false;
         if (_targetPos < 0 || _targetPos >= _playable.Count)
         {
+            ActiveSheetNote = null;
             TargetJianpu = "—";
             TargetHasHighDot = false;
             TargetHasLowDot = false;
@@ -343,6 +363,7 @@ public sealed partial class SongsViewModel : ObservableObject, IPageViewModel, I
 
         var target = _playable[_targetPos];
         target.IsCurrent = true;
+        ActiveSheetNote = target;
         var note = target.Note.Note!;
         TargetJianpu = target.Note.Degree.ToString();
         TargetHasHighDot = target.Note.HasHighDot;
@@ -465,12 +486,14 @@ public sealed partial class SongsViewModel : ObservableObject, IPageViewModel, I
                         if (_flatByIndex.TryGetValue(note.Index, out var vm))
                         {
                             vm.IsDemo = true;
+                            ActiveSheetNote = vm;
                             TargetJianpu = note.Degree.ToString();
                             TargetHasHighDot = note.HasHighDot;
                             TargetHasLowDot = note.HasLowDot;
                         }
                         else
                         {
+                            ActiveSheetNote = null;
                             TargetJianpu = note.Degree.ToString();
                             TargetHasHighDot = note.HasHighDot;
                             TargetHasLowDot = note.HasLowDot;
@@ -480,6 +503,7 @@ public sealed partial class SongsViewModel : ObservableObject, IPageViewModel, I
                     }
                     else
                     {
+                        ActiveSheetNote = null;
                         BoardClosedMask = 0;
                         TargetJianpu = "0";
                         TargetHasHighDot = false;
@@ -600,7 +624,7 @@ public sealed partial class SongsViewModel : ObservableObject, IPageViewModel, I
         var elapsed = (int)Math.Round(_followWatch.Elapsed.TotalSeconds);
         FeedbackText = "已结束本次跟吹";
         if (elapsed > 0 || _correct > 0)
-            _ = RecordPartialAsync(elapsed, _correct);
+            _pendingPartialRecord = RecordPartialAsync(elapsed, _correct);
     }
 
     private async Task RecordPartialAsync(int seconds, int notes)
@@ -685,6 +709,7 @@ public sealed partial class SongsViewModel : ObservableObject, IPageViewModel, I
         var song = SelectedSong!.Song;
 
         foreach (var n in _playable) n.IsCurrent = false;
+        ActiveSheetNote = null;
         TargetClosedMask = 0;
         BoardClosedMask = 0;
         TargetJianpu = "—";
@@ -703,7 +728,7 @@ public sealed partial class SongsViewModel : ObservableObject, IPageViewModel, I
         var snapshot = new Dictionary<int, (int Attempts, int Correct)>(_runNoteStats);
         var correct = _correct;
         var wrong = _wrong;
-        _ = RecordCompleteAsync(song, correct, wrong, elapsed, snapshot);
+        _pendingCompleteRecord = RecordCompleteAsync(song, correct, wrong, elapsed, snapshot);
     }
 
     private async Task RecordCompleteAsync(Song song, int correct, int wrong, int elapsed, Dictionary<int, (int Attempts, int Correct)> noteStats)
@@ -832,6 +857,7 @@ public sealed partial class SongsViewModel : ObservableObject, IPageViewModel, I
 
     private void AdvanceLoose()
     {
+        if (!IsFollowing || _targetPos < 0 || _targetPos >= _playable.Count) return;
         var targetVm = _playable[_targetPos];
         var targetNote = targetVm.Note.Note!;
         _runNoteStats.TryGetValue(targetNote.Index, out var stat);

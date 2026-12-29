@@ -95,6 +95,9 @@ public sealed partial class PlayViewModel : ObservableObject, IPageViewModel, IK
     private int _notesInInterval;
     private int _pendingSeconds;
     private int _pendingNotes;
+    private Task? _activityFlushTask;
+    private int _scaleRunId;
+    private int _scalePadIndex = -1;
 
     public PlayViewModel(
         PracticeService practice,
@@ -157,6 +160,7 @@ public sealed partial class PlayViewModel : ObservableObject, IPageViewModel, IK
     {
         StopMicAll();
         Deactivate();
+        _timer?.Stop();
         await FlushActivityAsync();
     }
 
@@ -166,7 +170,8 @@ public sealed partial class PlayViewModel : ObservableObject, IPageViewModel, IK
         StopReplay();
         StopMetronome();
         _previewCts?.Cancel();
-        _timer?.Stop();
+        _playback.NoteOffVoice(PlaybackService.DemoVoice);
+        // 注意：窗口失焦时不停计时器，回到窗口后还能继续累计练习时长；离开页面时才停止（见 OnNavigatedFromAsync）
         if (!IsMicListening && !IsMicRecording)
             ClearMicHighlight();
         FlushActivity();
@@ -320,26 +325,53 @@ public sealed partial class PlayViewModel : ObservableObject, IPageViewModel, IK
         _ = PlayScaleAsync(cts.Token);
     }
 
+    private void ClearScalePad()
+    {
+        if (_scalePadIndex >= 0
+            && _padByNote.TryGetValue(_scalePadIndex, out var old)
+            && !_activeNotes.Contains(_scalePadIndex))
+        {
+            old.IsActive = false;
+        }
+        _scalePadIndex = -1;
+    }
+
     private async Task PlayScaleAsync(CancellationToken ct)
     {
-        var sequence = Enumerable.Range(0, FingeringChart.NoteCount).Concat(Enumerable.Range(0, FingeringChart.NoteCount - 1).Reverse().Select(i => i)).ToList();
+        var runId = Interlocked.Increment(ref _scaleRunId);
+        ClearScalePad();
+        var sequence = Enumerable.Range(0, FingeringChart.NoteCount)
+            .Concat(Enumerable.Range(0, FingeringChart.NoteCount - 1).Reverse())
+            .ToList();
+        var sw = Stopwatch.StartNew();
+        var offset = 0.0;
         try
         {
             foreach (var idx in sequence)
             {
                 ct.ThrowIfCancellationRequested();
+                await PlaybackService.DelayUntilAsync(sw, offset, ct);
+                if (Volatile.Read(ref _scaleRunId) != runId) return;
                 var note = FingeringChart.Get(idx);
                 if (_padByNote.TryGetValue(idx, out var pad)) pad.IsActive = true;
+                _scalePadIndex = idx;
                 CurrentNoteTitle = note.DisplayName;
                 CurrentNoteSub = $"{note.PitchName} · {note.Solfege} · 音阶试听";
                 ClosedMask = note.ClosedMask;
                 _playback.NoteOn(idx, PlaybackService.DemoVoice);
-                try { await Task.Delay(230, ct); }
+                try
+                {
+                    await PlaybackService.DelayUntilAsync(sw, offset + 230, ct);
+                }
                 finally
                 {
-                    _playback.NoteOff(idx, PlaybackService.DemoVoice);
-                    if (_padByNote.TryGetValue(idx, out var p)) p.IsActive = false;
+                    if (Volatile.Read(ref _scaleRunId) == runId)
+                    {
+                        _playback.NoteOff(idx, PlaybackService.DemoVoice);
+                        ClearScalePad();
+                    }
                 }
+                offset += 260;
             }
         }
         catch (OperationCanceledException)
@@ -348,11 +380,16 @@ public sealed partial class PlayViewModel : ObservableObject, IPageViewModel, IK
         }
         finally
         {
-            if (_activeNotes.Count == 0)
+            if (Volatile.Read(ref _scaleRunId) == runId)
             {
-                CurrentNoteTitle = "—";
-                CurrentNoteSub = "按住键盘上的音符键，或点击下方琴键开始演奏";
-                ClosedMask = 0;
+                _playback.NoteOffVoice(PlaybackService.DemoVoice);
+                ClearScalePad();
+                if (_activeNotes.Count == 0)
+                {
+                    CurrentNoteTitle = "—";
+                    CurrentNoteSub = "按住键盘上的音符键，或点击下方琴键开始演奏";
+                    ClosedMask = 0;
+                }
             }
         }
     }
@@ -462,25 +499,23 @@ public sealed partial class PlayViewModel : ObservableObject, IPageViewModel, IK
             return;
         }
         StopReplay();
+        if (_recorded.Count == 0) return;
         var cts = new CancellationTokenSource();
         _replayCts = cts;
         IsReplaying = true;
         ReplayButtonText = "■ 停止回放";
-        _ = ReplayLoopAsync(_recorded.ToList(), cts.Token);
+        _ = ReplayLoopAsync(_recorded.ToList(), cts);
     }
 
-    private async Task ReplayLoopAsync(List<RecordedNote> notes, CancellationToken ct)
+    private async Task ReplayLoopAsync(List<RecordedNote> notes, CancellationTokenSource cts)
     {
+        var ct = cts.Token;
         var sw = Stopwatch.StartNew();
         try
         {
-            foreach (var ev in notes.OrderBy(n => n.StartMs))
-            {
-                await DelayUntilAsync(sw, ev.StartMs, ct);
-                _playback.NoteOn(ev.NoteIndex, PlaybackService.ReplayVoice);
-                try { await Task.Delay((int)Math.Clamp(ev.DurationMs, 80, 6000), ct); }
-                finally { _playback.NoteOff(ev.NoteIndex, PlaybackService.ReplayVoice); }
-            }
+            // 每个记录音符独立排程、独立声部：和弦/重叠音能同时回放，也不会互相阻塞
+            var tasks = notes.OrderBy(n => n.StartMs).Select(ev => ReplayNoteAsync(ev, sw, ct)).ToList();
+            await Task.WhenAll(tasks);
         }
         catch (OperationCanceledException)
         {
@@ -488,29 +523,47 @@ public sealed partial class PlayViewModel : ObservableObject, IPageViewModel, IK
         }
         finally
         {
-            _playback.NoteOffVoice(PlaybackService.ReplayVoice);
-            IsReplaying = false;
-            ReplayButtonText = "▶ 回放";
+            StopReplayVoices();
+            if (ReferenceEquals(_replayCts, cts))
+            {
+                _replayCts = null;
+                IsReplaying = false;
+                ReplayButtonText = "▶ 回放";
+            }
+            cts.Dispose();
         }
     }
 
-    private static async Task DelayUntilAsync(Stopwatch sw, double targetMs, CancellationToken ct)
+    private async Task ReplayNoteAsync(RecordedNote ev, Stopwatch sw, CancellationToken ct)
     {
-        while (true)
+        var voice = PlaybackService.ReplayVoiceBase + ev.NoteIndex;
+        await PlaybackService.DelayUntilAsync(sw, ev.StartMs, ct).ConfigureAwait(false);
+        _playback.NoteOn(ev.NoteIndex, voice);
+        try
         {
-            ct.ThrowIfCancellationRequested();
-            var remaining = targetMs - sw.Elapsed.TotalMilliseconds;
-            if (remaining <= 1.0) return;
-            await Task.Delay((int)Math.Min(remaining, 40), ct);
+            await PlaybackService.DelayUntilAsync(sw, ev.StartMs + Math.Clamp(ev.DurationMs, 80, 6000), ct).ConfigureAwait(false);
         }
+        finally
+        {
+            _playback.NoteOff(ev.NoteIndex, voice);
+        }
+    }
+
+    private void StopReplayVoices()
+    {
+        for (var i = 0; i < FingeringChart.NoteCount; i++)
+            _playback.NoteOffVoice(PlaybackService.ReplayVoiceBase + i);
     }
 
     private void StopReplay()
     {
-        _replayCts?.Cancel();
-        _replayCts?.Dispose();
+        var cts = _replayCts;
         _replayCts = null;
-        _playback.NoteOffVoice(PlaybackService.ReplayVoice);
+        if (cts is not null)
+        {
+            try { cts.Cancel(); } catch { /* 忽略 */ }
+        }
+        StopReplayVoices();
         IsReplaying = false;
         ReplayButtonText = "▶ 回放";
     }
@@ -792,19 +845,23 @@ public sealed partial class PlayViewModel : ObservableObject, IPageViewModel, IK
             var sec = _micRecordWatch.Elapsed.TotalSeconds;
             var kb = Math.Max(1, new FileInfo(path).Length / 1024);
             MicRecordStatus = $"已保存录音（{sec:0.0} 秒，{kb} KB）：{Path.GetFileName(path)}，点「播放录音」听听";
-            if (!IsMicListening && !IsMicRecording)
-            {
-                ClearMicHighlight();
-                DetectedText = "";
-                MicLevel = 0;
-                MicLevelText = "";
-                MicRawText = "";
-            }
         }
         else
         {
             HasMicRecording = false;
             MicRecordStatus = error ?? "录音失败，没有保存文件。";
+        }
+        if (!IsMicListening)
+        {
+            // 录音结束后采集已停止，避免界面还停留在「录音仍在进行」的旧文案
+            MicStatus = "麦克风已关闭。";
+            ClearMicHighlight();
+            DetectedText = "";
+            MicLevel = 0;
+            MicLevelText = "";
+            MicRawText = "";
+            MicSilenceWarning = "";
+            _micZeroSinceTicks = 0;
         }
     }
 
@@ -885,17 +942,27 @@ public sealed partial class PlayViewModel : ObservableObject, IPageViewModel, IK
         var notes = _pendingNotes;
         _pendingSeconds = 0;
         _pendingNotes = 0;
-        _ = RecordActivityAsync(seconds, notes);
+        _activityFlushTask = RecordActivityAsync(seconds, notes);
     }
 
     private async Task FlushActivityAsync()
     {
-        if (_pendingSeconds <= 0 && _pendingNotes <= 0) return;
-        var seconds = _pendingSeconds;
-        var notes = _pendingNotes;
-        _pendingSeconds = 0;
-        _pendingNotes = 0;
-        await RecordActivityAsync(seconds, notes);
+        // 先等待之前（失焦/切页时）已经发起但可能还没写完的那笔记录，避免退出时丢数据
+        var pending = _activityFlushTask;
+        if (_pendingSeconds > 0 || _pendingNotes > 0)
+        {
+            var seconds = _pendingSeconds;
+            var notes = _pendingNotes;
+            _pendingSeconds = 0;
+            _pendingNotes = 0;
+            pending = RecordActivityAsync(seconds, notes);
+            _activityFlushTask = pending;
+        }
+        if (pending is not null)
+        {
+            try { await pending; }
+            catch { /* RecordActivityAsync 内部已记录日志 */ }
+        }
     }
 
     private async Task RecordActivityAsync(int seconds, int notes)

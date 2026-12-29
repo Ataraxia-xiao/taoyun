@@ -747,3 +747,74 @@ public class OcarinaPitchTrackerTests
         Assert.Equal(new[] { 2 }, ons);
     }
 }
+
+public sealed class PlaybackServiceTests
+{
+    private sealed class FakeAudioEngine : IOcarinaAudioEngine
+    {
+        public bool IsAvailable => true;
+        public List<(int Voice, int Midi)> NoteOns { get; } = new();
+        public List<int> NoteOffs { get; } = new();
+        public void SetVolume(double volume) { }
+        public void SetTimbre(SoundTimbre timbre) { }
+        public void NoteOn(int voiceId, int midiNote, double velocity = 1.0) => NoteOns.Add((voiceId, midiNote));
+        public void NoteOff(int voiceId) => NoteOffs.Add(voiceId);
+        public void AllNotesOff() { }
+        public void PlayClick(bool accent) { }
+        public void Dispose() { }
+    }
+
+    [Fact]
+    public async Task PlayNoteAsync_NewPreviewPreemptsOld_OldCancelDoesNotCutNew()
+    {
+        var engine = new FakeAudioEngine();
+        using var playback = new PlaybackService(engine);
+
+        using var firstCts = new CancellationTokenSource();
+        var first = playback.PlayNoteAsync(2, 5000, firstCts.Token);
+        firstCts.Cancel();
+
+        using var secondCts = new CancellationTokenSource();
+        var second = playback.PlayNoteAsync(3, 5000, secondCts.Token);
+        await first;
+
+        Assert.Equal(2, engine.NoteOns.Count(n => n.Voice == PlaybackService.PreviewVoice));
+        Assert.Empty(engine.NoteOffs); // 旧试听的取消回调不能把新试听掐断
+
+        secondCts.Cancel();
+        await second;
+        Assert.Single(engine.NoteOffs);
+        Assert.Equal(PlaybackService.PreviewVoice, engine.NoteOffs[0]);
+    }
+
+    [Fact]
+    public async Task PlayNoteAsync_UsesPreviewVoice_AndDoesNotTouchKeyboardVoice()
+    {
+        var engine = new FakeAudioEngine();
+        using var playback = new PlaybackService(engine);
+        playback.NoteOn(5, 5); // 模拟用户正按住的琴键声部
+
+        await playback.PlayNoteAsync(5, 10);
+
+        Assert.Contains((PlaybackService.PreviewVoice, FingeringChart.Get(5).Midi), engine.NoteOns);
+        Assert.Equal(new[] { PlaybackService.PreviewVoice }, engine.NoteOffs);
+    }
+
+    [Fact]
+    public void Synth_HasEnoughVoices_ForAllReplayNotes()
+    {
+        Assert.True(OcarinaSynth.MaxVoices >= PlaybackService.ReplayVoiceBase + FingeringChart.NoteCount);
+    }
+
+    [Fact]
+    public void Synth_HighReplayVoiceIndex_ProducesSound()
+    {
+        var synth = new OcarinaSynth();
+        synth.SetVolume(0.8);
+        synth.NoteOn(PlaybackService.ReplayVoiceBase + 12, FingeringChart.Get(12).Midi);
+        Assert.True(synth.HasActiveVoices);
+        var buffer = new float[512];
+        synth.Render(buffer);
+        Assert.Contains(buffer, s => Math.Abs(s) > 0.001f);
+    }
+}
